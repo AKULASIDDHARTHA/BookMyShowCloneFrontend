@@ -7,10 +7,12 @@ import { clearCustomerSession, clearTheaterSession, getCustomerSession, getTheat
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [customer, setCustomer] = useState(getCustomerSession)
   const [theater, setTheater] = useState(getTheaterSession)
   const menuRef = useRef(null)
+  const searchInputRef = useRef(null)
   const navigate = useNavigate()
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
@@ -41,9 +43,14 @@ export default function Navbar() {
     }
   }, [menuOpen])
 
+  useEffect(() => {
+    if (mobileSearchOpen) searchInputRef.current?.focus()
+  }, [mobileSearchOpen])
+
   function submitSearch(event) {
     event.preventDefault()
     navigate(`/movies?q=${encodeURIComponent(search.trim())}`)
+    setMobileSearchOpen(false)
   }
 
   function logoutCustomer() {
@@ -61,8 +68,9 @@ export default function Navbar() {
   return <header className="topbar"><div className="nav-wrap">
     <Link to="/cinema" className="bms-brand" aria-label="BookMyShow home"><span className="bms-mark"><Clapperboard size={17}/></span><span className="bms-wordmark">book<span>myshow</span></span></Link>
     <LocationSelector/>
-    <form className="nav-search" role="search" onSubmit={submitSearch}><Search size={17}/><input aria-label="Search movies, cinemas and events" placeholder="Search for movies, cinemas and events" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Clear search" onClick={()=>setSearch('')}><X size={14}/></button>}</form>
+    <form id="nav-search" className={`nav-search${mobileSearchOpen ? ' is-mobile-open' : ''}`} role="search" onSubmit={submitSearch}><Search size={17}/><input ref={searchInputRef} aria-label="Search movies, cinemas and events" placeholder="Search for movies, cinemas and events" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Clear search" onClick={()=>setSearch('')}><X size={14}/></button>}</form>
     <div className="nav-actions">
+      <button type="button" className="mobile-search-toggle" aria-label={mobileSearchOpen ? 'Close movie search' : 'Open movie search'} aria-controls="nav-search" aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(current => !current)}><Search size={18}/></button>
       <div className="profile-menu" ref={menuRef}>
         <button type="button" className={`profile-trigger${activeCustomer || activeTheater ? ' has-account' : ''}`} aria-label="Open profile and account options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(current => !current)}>
           <UserRound size={18}/>
