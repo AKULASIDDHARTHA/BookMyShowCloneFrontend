@@ -1,0 +1,9 @@
+Generic cinema promotion imagery downloaded for local frontend presentation.
+No image represents or advertises a specific movie.
+
+Jake Hills: https://unsplash.com/photos/cinema-audience-in-dark-theater-23LET4Hxj_U
+Josh Chiodo: https://unsplash.com/photos/a-theater-with-a-row-of-seats-and-a-projector-screen-rv1M8tf8u-I
+Andrii Solok: https://unsplash.com/photos/empty-red-cinema-seats-with-projector-beam-eg3kfOaN3U4
+Denise Jans: https://unsplash.com/photos/a-theater-with-red-seats-and-a-projector-screen-k1bRs5Nvq4c
+
+Images are distributed under the Unsplash License: https://unsplash.com/license
