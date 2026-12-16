@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, RefreshCw, Ticket } from 'lucide-react'
 import { apiError, theaterApi } from '../services/api'
-import { completeBooking, findBookingCustomer, readBookingCustomer } from '../services/booking'
+import { completeBooking, readBookingCustomer } from '../services/booking'
 
 function Notice({ children }) { return children ? <div className="notice" role="status">{children}</div> : null }
 
@@ -102,8 +102,7 @@ export default function SeatSelection(){
       sessionStorage.setItem('reeltime-pending',JSON.stringify(pending))
       const savedCustomer=readBookingCustomer()
       if(!savedCustomer){navigate('/customer/register?booking=1',{state:{from:location.pathname}});return}
-      const customer=await findBookingCustomer(savedCustomer.id)
-      const result=await completeBooking(customer,pending)
+      const result=await completeBooking(savedCustomer,pending)
       sessionStorage.removeItem('reeltime-pending')
       navigate(`/ticket/${result.ticket.id}`,{state:result})
     }catch(error){setActionError(apiError(error))}finally{setBusy(false)}

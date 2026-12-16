@@ -3,6 +3,10 @@ import { getCustomerSession, saveCustomerSession } from './accountSession'
 
 export const BOOKING_CUSTOMER_KEY = 'reeltime-booking-customer'
 
+function waitForSeatLockRefresh() {
+  return new Promise(resolve => setTimeout(resolve, 2100))
+}
+
 export function saveBookingCustomer(customer) {
   if (!customer?.id) throw new Error('The customer service did not return a customer ID.')
   saveCustomerSession(customer)
@@ -44,6 +48,8 @@ export async function completeBooking(customer, pending) {
       seats: pending.seats,
     })
     sessionStorage.setItem(preparedKey, JSON.stringify({ signature, confirmation }))
+    // Keep the Redis reservation visible long enough for other browsers' 2s poll to read it.
+    await waitForSeatLockRefresh()
   }
 
   let ticket
@@ -65,6 +71,7 @@ export async function completeBooking(customer, pending) {
       sessionStorage.removeItem(preparedKey)
       confirmation = await customerApi.bookSeats({ customerId, showId: Number(pending.showId), seats: pending.seats })
       sessionStorage.setItem(preparedKey, JSON.stringify({ signature, confirmation }))
+      await waitForSeatLockRefresh()
       ticket = await customerApi.pay(customerId)
     } else if (!ticket) {
       throw paymentError
