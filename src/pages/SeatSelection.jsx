@@ -51,23 +51,36 @@ export default function SeatSelection(){
 
   useEffect(()=>{
     let active=true
-    Promise.allSettled([theaterApi.seatLayout(showId),theaterApi.lockedSeats(showId)]).then(([layoutResult,lockedResult])=>{
-      if(!active)return
-      if(layoutResult.status==='rejected')throw layoutResult.reason
-      const seats=layoutResult.value
-      const locked=lockedResult.status==='fulfilled'?lockedResult.value:[]
-      const held=new Set((Array.isArray(locked)?locked:[]).map(seat=>String(seat).toUpperCase()))
-      const normalized=(Array.isArray(seats)?seats:[]).map(seat=>{
-        const seatNo=String(seat.seatno||'')
-        const backendStatus=String(seat.status||'').toUpperCase()
-        const status=held.has(seatNo.toUpperCase())?'LOCKED':backendStatus==='BOOKED'?'BOOKED':backendStatus==='AVAILABLE'?'AVAILABLE':'UNAVAILABLE'
-        return {...seat,status}
-      })
-      setSeatState({key:dataKey,seats:normalized,error:'',warning:lockedResult.status==='rejected'?`Seat layout loaded, but temporary lock status is unavailable: ${apiError(lockedResult.reason)}. The booking service will recheck seats when you continue.`:''})
-      const available=new Set(normalized.filter(seat=>seat.status==='AVAILABLE').map(seat=>seat.seatno))
-      setSelectedByShow(previous=>({...previous,[showId]:(previous[showId]||[]).filter(seat=>available.has(seat))}))
-    }).catch(error=>{if(active)setSeatState({key:dataKey,seats:[],error:apiError(error),warning:''})})
-    return()=>{active=false}
+    let timer
+    const refreshSeats=async()=>{
+      try{
+        const [seats,locked]=await Promise.all([theaterApi.seatLayout(showId),theaterApi.lockedSeats(showId)])
+        if(!active)return
+        const held=new Set((Array.isArray(locked)?locked:[]).map(seat=>String(seat).trim().toUpperCase()))
+        const normalized=(Array.isArray(seats)?seats:[]).map(seat=>{
+          const seatNo=String(seat.seatno||'').trim()
+          const backendStatus=String(seat.status||'').trim().toUpperCase()
+          const status=backendStatus==='BOOKED'?'BOOKED':held.has(seatNo.toUpperCase())?'LOCKED':backendStatus==='AVAILABLE'?'AVAILABLE':'UNAVAILABLE'
+          return {...seat,status}
+        })
+        setSeatState({key:dataKey,seats:normalized,error:'',warning:''})
+        const available=new Set(normalized.filter(seat=>seat.status==='AVAILABLE').map(seat=>seat.seatno))
+        setSelectedByShow(previous=>({...previous,[showId]:(previous[showId]||[]).filter(seat=>available.has(seat))}))
+      }catch(error){
+        if(!active)return
+        setSeatState(previous=>({
+          key:dataKey,
+          seats:previous.key===dataKey?previous.seats.map(seat=>({...seat,status:String(seat.status).toUpperCase()==='BOOKED'?'BOOKED':'UNAVAILABLE'})):[],
+          error:`Could not verify temporary seat locks: ${apiError(error)}. Seats are disabled until lock status is available.`,
+          warning:'',
+        }))
+        setSelectedByShow(previous=>({...previous,[showId]:[]}))
+      }finally{
+        if(active)timer=setTimeout(refreshSeats,2000)
+      }
+    }
+    refreshSeats()
+    return()=>{active=false;clearTimeout(timer)}
   },[showId,refreshCount,dataKey])
 
   function toggleSeat(seat){
